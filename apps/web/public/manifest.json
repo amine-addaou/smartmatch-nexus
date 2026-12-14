@@ -1,0 +1,63 @@
+{
+  "name": "SmartMatch Nexus — Recrutement Intelligent",
+  "short_name": "SmartMatch",
+  "description": "Plateforme intelligente et éthique de recrutement autonome. Matching sémantique vectoriel et mode Ghost.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#030303",
+  "theme_color": "#00FFFF",
+  "lang": "fr",
+  "dir": "ltr",
+  "categories": ["business", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/brand/smartmatch-nexus-logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/brand/smartmatch-nexus-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Offres d'emploi",
+      "short_name": "Offres",
+      "description": "Explorer les opportunités matchées",
+      "url": "/jobs",
+      "icons": [{ "src": "/logo.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Espace Candidat",
+      "short_name": "Candidat",
+      "description": "Gérer votre profil et vos CV",
+      "url": "/candidate",
+      "icons": [{ "src": "/logo.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Espace Recruteur",
+      "short_name": "Recruteur",
+      "description": "Publier et gérer vos offres",
+      "url": "/recruiter",
+      "icons": [{ "src": "/logo.png", "sizes": "96x96" }]
+    }
+  ]
+}

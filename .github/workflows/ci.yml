@@ -1,0 +1,68 @@
+name: SmartMatch Nexus CI/CD
+
+on:
+  push:
+    branches: [main, master, develop]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  validate-and-test:
+    name: Build & Test Monorepo
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_DB: smartmatch_nexus
+          POSTGRES_USER: smartmatch
+          POSTGRES_PASSWORD: dev_password_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Approve Build Dependencies
+        run: pnpm approve-builds --all
+
+      - name: Run Test Suite
+        run: pnpm test
+
+      - name: Build All Monorepo Packages & Apps
+        run: pnpm build
+        env:
+          DATABASE_URL: postgres://smartmatch:dev_password_test@localhost:5432/smartmatch_nexus
+          SESSION_SECRET: test_session_secret_at_least_32_characters_long_1234
+          NODE_ENV: production

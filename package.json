@@ -1,0 +1,38 @@
+{
+  "name": "smartmatch-nexus",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SmartMatch Nexus — Plateforme intelligente de recrutement autonome",
+  "scripts": {
+    "dev": "pnpm --parallel -r dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "lint": "pnpm -r lint",
+    "format": "pnpm -r format",
+    "typecheck": "pnpm -r typecheck",
+    "db:migrate": "pnpm --filter @smartmatch/database migrate",
+    "db:push": "pnpm --filter @smartmatch/database push",
+    "db:generate": "pnpm --filter @smartmatch/database generate",
+    "db:studio": "pnpm --filter @smartmatch/database studio",
+    "db:seed": "pnpm --filter @smartmatch/database seed",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "smtp:test": "node scripts/test-smtp.js",
+    "postinstall": "node scripts/check-env.js"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "eslint": "^9.0.0",
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "prettier": "^3.4.0",
+    "husky": "^9.0.0",
+    "lint-staged": "^15.0.0"
+  }
+}

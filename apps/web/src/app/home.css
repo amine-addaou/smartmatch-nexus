@@ -1,0 +1,911 @@
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+/* ==============================================================================
+   SmartMatch Nexus — Flagship Editorial Homepage System
+   Warm Luxury Editorial Dark & Light Modes • Photography-First Magazine Layout
+   ============================================================================== */
+
+.nx-home {
+  --nx-bg: #0a0a0c;
+  --nx-bg-alt: #101115;
+  --nx-card: #15161b;
+  --nx-card-elevated: #1c1e24;
+  --nx-glass: rgba(16, 17, 21, 0.78);
+  --nx-border: rgba(255, 255, 255, 0.085);
+  --nx-border-strong: rgba(255, 255, 255, 0.16);
+  --nx-ink: #f7f5f0;
+  --nx-ink-muted: #a19e96;
+  --nx-ink-subtle: #78756d;
+  --nx-accent: #e5c37b;
+  --nx-accent-soft: rgba(229, 195, 123, 0.14);
+  --nx-emerald: #10b981;
+  --nx-emerald-soft: rgba(16, 185, 129, 0.14);
+  --nx-primary-bg: #f7f5f0;
+  --nx-primary-ink: #0d0d0f;
+  --nx-shadow-lg: 0 32px 72px rgba(0, 0, 0, 0.55);
+  --nx-shadow-md: 0 16px 38px rgba(0, 0, 0, 0.34);
+
+  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: transparent;
+  color: var(--nx-ink);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+[data-theme="light"] .nx-home {
+  --nx-bg: #faf8f4;
+  --nx-bg-alt: #f3efe8;
+  --nx-card: #ffffff;
+  --nx-card-elevated: #f7f4ee;
+  --nx-glass: rgba(255, 255, 255, 0.88);
+  --nx-border: rgba(18, 18, 20, 0.085);
+  --nx-border-strong: rgba(18, 18, 20, 0.16);
+  --nx-ink: #121214;
+  --nx-ink-muted: #57534e;
+  --nx-ink-subtle: #78716c;
+  --nx-accent: #b45309;
+  --nx-accent-soft: rgba(180, 83, 9, 0.1);
+  --nx-emerald: #059669;
+  --nx-emerald-soft: rgba(5, 150, 105, 0.1);
+  --nx-primary-bg: #121214;
+  --nx-primary-ink: #faf8f4;
+  --nx-shadow-lg: 0 28px 64px rgba(18, 18, 20, 0.1);
+  --nx-shadow-md: 0 12px 28px rgba(18, 18, 20, 0.06);
+}
+
+.nx-wrap {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 28px;
+}
+
+@media (max-width: 640px) {
+  .nx-wrap {
+    padding: 0 18px;
+  }
+}
+
+.nx-serif {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+/* ==============================================================================
+   1. EDITORIAL HERO + 3-PHOTO BENTO MOSAIC
+   ============================================================================== */
+
+.nx-hero {
+  position: relative;
+  padding: 68px 0 88px;
+  border-bottom: 1px solid var(--nx-border);
+  overflow: hidden;
+  background-color: transparent;
+}
+
+.nx-hero-bg-photo {
+  position: absolute;
+  inset: -4%;
+  z-index: 0;
+  background-image: url('/images/home/culture-studio.jpg');
+  background-size: cover;
+  background-position: center 42%;
+  opacity: 0.24;
+  transform-origin: center;
+  animation: nxHeroPhotoZoom 28s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+[data-theme="light"] .nx-hero-bg-photo {
+  opacity: 0.28;
+}
+
+.nx-hero-bg-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 10, 12, 0.72) 0%,
+    rgba(10, 10, 12, 0.56) 48%,
+    rgba(10, 10, 12, 0.92) 100%
+  );
+  pointer-events: none;
+}
+
+[data-theme="light"] .nx-hero-bg-veil {
+  background: linear-gradient(
+    180deg,
+    rgba(250, 248, 244, 0.78) 0%,
+    rgba(250, 248, 244, 0.62) 48%,
+    rgba(250, 248, 244, 0.95) 100%
+  );
+}
+
+@keyframes nxHeroPhotoZoom {
+  0% { transform: scale(1) translate3d(0, 0, 0); }
+  100% { transform: scale(1.07) translate3d(0, -10px, 0); }
+}
+
+.nx-hero .nx-wrap {
+  position: relative;
+  z-index: 2;
+}
+
+.nx-hero-centered {
+  max-width: 860px;
+  margin: 0 auto 52px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.nx-hero-triptych {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  align-items: stretch;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+@media (max-width: 780px) {
+  .nx-hero-triptych {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nx-triptych-card {
+  position: relative;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid var(--nx-border-strong);
+  box-shadow: var(--nx-shadow-md);
+  background: var(--nx-card);
+  aspect-ratio: 16 / 10.5;
+  text-decoration: none;
+  display: block;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.28s ease;
+}
+
+.nx-triptych-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--nx-accent);
+  box-shadow: var(--nx-shadow-lg);
+}
+
+.nx-triptych-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nx-triptych-card:hover img {
+  transform: scale(1.05);
+}
+
+.nx-triptych-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(10, 10, 12, 0.84) 0%, rgba(10, 10, 12, 0.14) 55%, transparent 100%);
+  pointer-events: none;
+}
+
+.nx-triptych-footer {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 18px;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  color: #faf8f4;
+}
+
+.nx-section-alt {
+  background-color: rgba(243, 239, 232, 0.58);
+}
+
+[data-theme="dark"] .nx-section-alt {
+  background-color: rgba(16, 17, 21, 0.65);
+}
+
+.nx-hero-grid {
+  display: grid;
+  grid-template-columns: 1.02fr 0.98fr;
+  gap: 52px;
+  align-items: center;
+}
+
+@media (max-width: 1020px) {
+  .nx-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+}
+
+.nx-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--nx-card);
+  border: 1px solid var(--nx-border-strong);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--nx-ink-muted);
+  margin-bottom: 22px;
+}
+
+.nx-live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--nx-emerald);
+  box-shadow: 0 0 0 4px var(--nx-emerald-soft);
+}
+
+.nx-h1 {
+  margin: 0 0 20px;
+  font-size: clamp(2.65rem, 4.9vw, 4.35rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  color: var(--nx-ink);
+}
+
+.nx-h1 .nx-serif {
+  font-size: 1.12em;
+  color: var(--nx-accent);
+  font-weight: 400;
+}
+
+.nx-lead {
+  margin: 0 0 30px;
+  font-size: 1.06rem;
+  line-height: 1.72;
+  color: var(--nx-ink-muted);
+  max-width: 560px;
+}
+
+/* Spacious Search Bar */
+.nx-search-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px;
+  border-radius: 16px;
+  background: var(--nx-card);
+  border: 1px solid var(--nx-border-strong);
+  box-shadow: var(--nx-shadow-md);
+  margin-bottom: 18px;
+  max-width: 620px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.nx-search-bar:focus-within {
+  border-color: var(--nx-accent);
+  box-shadow: 0 0 0 3px var(--nx-accent-soft), var(--nx-shadow-md);
+}
+
+@media (max-width: 640px) {
+  .nx-search-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.nx-input-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1.35;
+  padding: 0 12px;
+  min-width: 0;
+}
+
+.nx-input-group-city {
+  flex: 0.78;
+}
+
+.nx-input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--nx-ink);
+  font-size: 0.93rem;
+  padding: 11px 0;
+  font-family: inherit;
+}
+
+.nx-input::placeholder {
+  color: var(--nx-ink-subtle);
+}
+
+.nx-vdiv {
+  width: 1px;
+  height: 24px;
+  background: var(--nx-border-strong);
+}
+
+@media (max-width: 640px) {
+  .nx-vdiv {
+    width: 100%;
+    height: 1px;
+  }
+}
+
+/* Buttons */
+.nx-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 24px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  background: var(--nx-primary-bg);
+  color: var(--nx-primary-ink);
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.18s ease, opacity 0.18s ease;
+  white-space: nowrap;
+}
+
+.nx-btn-primary:hover {
+  transform: translateY(-2px);
+  opacity: 0.93;
+}
+
+.nx-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 12px;
+  border: 1px solid var(--nx-border-strong);
+  background: var(--nx-card);
+  color: var(--nx-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+  white-space: nowrap;
+}
+
+.nx-btn-secondary:hover {
+  background: var(--nx-card-elevated);
+  border-color: var(--nx-accent);
+  transform: translateY(-1px);
+}
+
+.nx-chip-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+
+.nx-chip {
+  padding: 6px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--nx-border);
+  background: var(--nx-card);
+  color: var(--nx-ink-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: all 0.16s ease;
+}
+
+.nx-chip:hover {
+  border-color: var(--nx-accent);
+  color: var(--nx-ink);
+}
+
+/* 3-Photo Editorial Bento Mosaic (Zero overlapping mock cards!) */
+.nx-hero-mosaic {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+@media (max-width: 600px) {
+  .nx-hero-mosaic {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nx-mosaic-stack {
+  display: grid;
+  grid-template-rows: 1fr 1fr;
+  gap: 16px;
+}
+
+.nx-mosaic-tile {
+  position: relative;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid var(--nx-border-strong);
+  box-shadow: var(--nx-shadow-md);
+  background: var(--nx-card);
+  text-decoration: none;
+  display: block;
+}
+
+.nx-mosaic-tile-tall {
+  min-height: 460px;
+}
+
+.nx-mosaic-tile-sm {
+  min-height: 222px;
+}
+
+.nx-mosaic-tile img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nx-mosaic-tile:hover img {
+  transform: scale(1.05);
+}
+
+.nx-mosaic-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgba(10, 10, 12, 0.84) 0%,
+    rgba(10, 10, 12, 0.2) 45%,
+    rgba(10, 10, 12, 0.03) 100%
+  );
+  pointer-events: none;
+}
+
+.nx-mosaic-caption {
+  position: absolute;
+  left: 18px;
+  right: 18px;
+  bottom: 18px;
+  z-index: 2;
+  color: #faf8f4;
+}
+
+.nx-mosaic-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(16, 17, 21, 0.72);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #e5c37b;
+  margin-bottom: 8px;
+}
+
+/* ==============================================================================
+   SECTIONS COMMON
+   ============================================================================== */
+
+.nx-section {
+  padding: 84px 0;
+  border-bottom: 1px solid var(--nx-border);
+  background: transparent;
+}
+
+.nx-section-alt {
+  background: transparent;
+}
+
+.nx-sec-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--nx-accent);
+  margin-bottom: 10px;
+}
+
+.nx-h2 {
+  margin: 0 0 12px;
+  font-size: clamp(1.95rem, 3.3vw, 2.85rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.08;
+}
+
+.nx-h2 .nx-serif {
+  font-size: 1.12em;
+  color: var(--nx-accent);
+}
+
+.nx-sec-lead {
+  margin: 0;
+  font-size: 1.01rem;
+  line-height: 1.68;
+  color: var(--nx-ink-muted);
+  max-width: 620px;
+}
+
+/* ==============================================================================
+   2. 4-PILLAR EDITORIAL SHOWCASE (ECOSYSTEM WITH RICH PHOTOGRAPHY)
+   ============================================================================== */
+
+.nx-pillars-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 24px;
+  margin-top: 38px;
+}
+
+@media (max-width: 860px) {
+  .nx-pillars-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nx-pillar-card {
+  border-radius: 24px;
+  overflow: hidden;
+  background: var(--nx-card);
+  border: 1px solid var(--nx-border-strong);
+  box-shadow: var(--nx-shadow-md);
+  display: flex;
+  flex-direction: column;
+  text-decoration: none;
+  color: var(--nx-ink);
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.nx-pillar-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--nx-accent);
+  box-shadow: var(--nx-shadow-lg);
+}
+
+.nx-pillar-media {
+  position: relative;
+  aspect-ratio: 16 / 9.2;
+  overflow: hidden;
+  background: var(--nx-card-elevated);
+}
+
+.nx-pillar-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nx-pillar-card:hover .nx-pillar-media img {
+  transform: scale(1.05);
+}
+
+.nx-pillar-badge {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(16, 17, 21, 0.74);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #faf8f4;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.nx-pillar-body {
+  padding: 26px 28px 28px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  gap: 16px;
+}
+
+/* ==============================================================================
+   3. MAGAZINE PHOTOGRAPHY JOB CARDS (REPLACES DRY TABLE)
+   ============================================================================== */
+
+.nx-mag-jobs-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  margin-top: 34px;
+}
+
+@media (max-width: 1020px) {
+  .nx-mag-jobs-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .nx-mag-jobs-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nx-mag-job-card {
+  border-radius: 22px;
+  overflow: hidden;
+  background: var(--nx-card);
+  border: 1px solid var(--nx-border-strong);
+  box-shadow: var(--nx-shadow-md);
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.24s ease;
+}
+
+.nx-mag-job-card:hover {
+  transform: translateY(-5px);
+  border-color: var(--nx-accent);
+  box-shadow: var(--nx-shadow-lg);
+}
+
+.nx-mag-job-cover {
+  position: relative;
+  aspect-ratio: 16 / 8.6;
+  overflow: hidden;
+  background: var(--nx-card-elevated);
+}
+
+.nx-mag-job-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nx-mag-job-card:hover .nx-mag-job-cover img {
+  transform: scale(1.06);
+}
+
+.nx-mag-job-cover-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(10, 10, 12, 0.72) 0%, rgba(10, 10, 12, 0.1) 65%);
+}
+
+.nx-mag-job-cover-pills {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  display: flex;
+  gap: 6px;
+}
+
+.nx-glass-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(16, 17, 21, 0.76);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #faf8f4;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.nx-mag-job-body {
+  padding: 20px 22px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  gap: 14px;
+}
+
+.nx-monogram {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 0.98rem;
+  background: var(--nx-card-elevated);
+  border: 1px solid var(--nx-border-strong);
+  color: var(--nx-accent);
+  flex-shrink: 0;
+}
+
+.nx-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 8px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  background: var(--nx-card-elevated);
+  border: 1px solid var(--nx-border);
+  color: var(--nx-ink-muted);
+}
+
+.nx-tag-gold {
+  background: var(--nx-accent-soft);
+  border-color: rgba(180, 83, 9, 0.25);
+  color: var(--nx-accent);
+}
+
+/* ==============================================================================
+   4. BALANCED DUAL PHOTO CARDS (CANDIDATS & RECRUTEURS — ZERO EMPTY BOXES)
+   ============================================================================== */
+
+.nx-dual-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 28px;
+  margin-top: 38px;
+}
+
+@media (max-width: 900px) {
+  .nx-dual-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.nx-dual-card {
+  border-radius: 26px;
+  overflow: hidden;
+  background: var(--nx-card);
+  border: 1px solid var(--nx-border-strong);
+  box-shadow: var(--nx-shadow-md);
+  display: flex;
+  flex-direction: column;
+}
+
+.nx-dual-media {
+  position: relative;
+  aspect-ratio: 16 / 9.5;
+  overflow: hidden;
+}
+
+.nx-dual-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.nx-dual-media-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(10, 10, 12, 0.8) 0%, rgba(10, 10, 12, 0.08) 65%);
+}
+
+.nx-dual-body {
+  padding: 28px 30px 30px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  gap: 22px;
+}
+
+.nx-check-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 11px;
+}
+
+.nx-check-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.92rem;
+  color: var(--nx-ink-muted);
+  line-height: 1.5;
+}
+
+.nx-check-dot {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--nx-accent-soft);
+  color: var(--nx-accent);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* ==============================================================================
+   5. EDITORIAL COMMITMENTS SECTION (ADAPTS SEAMLESSLY TO LIGHT & DARK MODE)
+   ============================================================================== */
+
+.nx-contrast-band {
+  padding: 84px 0;
+  background: transparent;
+  color: var(--nx-ink);
+  border-bottom: 1px solid var(--nx-border);
+}
+
+.nx-contrast-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 56px;
+  align-items: center;
+}
+
+@media (max-width: 960px) {
+  .nx-contrast-grid {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+}
+
+.nx-contrast-photo {
+  border-radius: 26px;
+  overflow: hidden;
+  border: 1px solid var(--nx-border-strong);
+  box-shadow: var(--nx-shadow-lg);
+  aspect-ratio: 16 / 11;
+}
+
+.nx-contrast-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.nx-contrast-item {
+  padding: 20px 0;
+  border-top: 1px solid var(--nx-border);
+}
+
+.nx-contrast-item:last-child {
+  border-bottom: 1px solid var(--nx-border);
+}
+
+/* Closing Editorial Banner */
+.nx-closing {
+  padding: 60px 48px;
+  border-radius: 28px;
+  background:
+    radial-gradient(60% 90% at 90% 10%, rgba(229, 195, 123, 0.15), transparent 70%),
+    var(--nx-card);
+  border: 1px solid var(--nx-border-strong);
+  box-shadow: var(--nx-shadow-lg);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 32px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .nx-closing {
+    padding: 36px 24px;
+  }
+}

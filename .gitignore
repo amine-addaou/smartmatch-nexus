@@ -1,0 +1,72 @@
+# SmartMatch Nexus — Fichiers à ignorer
+# =============================================================================
+
+# Dépendances
+node_modules/
+.pnp
+.pnp.js
+
+# Builds
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+
+# Environnement — NE JAMAIS COMMITTER LES SECRETS
+.env
+.env.local
+.env.production
+.env.staging
+# Garder .env.example (pas de secrets)
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Cache
+.eslintcache
+.cache/
+.turbo/
+.parcel-cache/
+
+# OS
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# IDE
+.vscode/
+.idea/
+*.code-workspace
+
+# Tests
+coverage/
+.nyc_output/
+
+# Docker volumes
+infrastructure/postgres/data/
+infrastructure/redis/data/
+infrastructure/searxng/data/
+
+# Upload temporaires — jamais en production
+apps/api/uploads/temp/
+
+# Certificats locaux
+*.pem
+*.key
+*.cert
+*.crt
+
+# PDF générés localement
+generated-pdfs/
+
+# Additional environment protection
+.env.*
+!.env.example
+
+.env.*
+!.env.example
