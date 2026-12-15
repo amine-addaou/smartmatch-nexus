@@ -382,22 +382,15 @@ export const candidateRoutes: FastifyPluginAsync = async (app) => {
         })
       }
 
-      // Extraction automatique optionnelle de la photo portrait depuis le CV
+      // Extraction automatique de la photo portrait couleur depuis le CV
       let extractedAvatarUrl: string | null = null
       try {
         extractedAvatarUrl = extractPortraitFromCvBuffer(buffer)
         if (extractedAvatarUrl) {
-          const [uRow] = await db
-            .select({ avatarUrl: users.avatarUrl })
-            .from(users)
+          await db
+            .update(users)
+            .set({ avatarUrl: extractedAvatarUrl, updatedAt: new Date() })
             .where(eq(users.id, userId))
-            .limit(1)
-          if (uRow && !uRow.avatarUrl) {
-            await db
-              .update(users)
-              .set({ avatarUrl: extractedAvatarUrl, updatedAt: new Date() })
-              .where(eq(users.id, userId))
-          }
         }
       } catch {
         // Non-blocking optional portrait extraction

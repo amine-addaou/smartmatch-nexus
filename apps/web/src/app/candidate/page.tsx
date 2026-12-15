@@ -168,6 +168,9 @@ export default function CandidatePage() {
         if (data.data.extractedAvatarUrl) {
           setEditAvatarUrl(data.data.extractedAvatarUrl)
           setUser((prev: any) => (prev ? { ...prev, avatarUrl: data.data.extractedAvatarUrl } : prev))
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('nexus-user-updated'))
+          }
         }
         const docId = data.data.document.id
         let attempts = 0

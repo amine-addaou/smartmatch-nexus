@@ -276,8 +276,11 @@ export default function CandidateOnboardingPage() {
       const data = await res.json().catch(() => null)
 
       if (res.ok && data?.success && data.data?.document) {
-        if (data.data.extractedAvatarUrl && !avatarPreview) {
+        if (data.data.extractedAvatarUrl) {
           setAvatarPreview(data.data.extractedAvatarUrl)
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('nexus-user-updated'))
+          }
         }
         const docId = data.data.document.id
         let extracted = false

@@ -158,7 +158,22 @@ export function Navbar() {
         if (!signal.aborted) setCurrentUser(null)
       })
 
-    return () => controller.abort()
+    const handleUserUpdated = () => {
+      fetch('/api/v1/auth/me', { credentials: 'include' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data?.success && data.data?.user) {
+            setCurrentUser(data.data.user)
+          }
+        })
+        .catch(() => {})
+    }
+    window.addEventListener('nexus-user-updated', handleUserUpdated)
+
+    return () => {
+      controller.abort()
+      window.removeEventListener('nexus-user-updated', handleUserUpdated)
+    }
   }, [pathname])
 
   // Background polling (60s) + Browser Notification when a new AI Job Radar alert arrives
