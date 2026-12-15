@@ -18,8 +18,10 @@ import { logger } from '../lib/logger.js'
 
 const storageLogger = logger.child({ module: 'storage-service' })
 
-// Répertoire de stockage local (hors du dossier public web)
-const STORAGE_ROOT = process.env['STORAGE_LOCAL_PATH'] ?? path.join(process.cwd(), 'storage')
+// Répertoire de stockage local (hors du dossier public web; /tmp sur Vercel Serverless)
+const STORAGE_ROOT =
+  process.env['STORAGE_LOCAL_PATH'] ??
+  (process.env['VERCEL'] ? '/tmp/smartmatch-storage' : path.join(process.cwd(), 'storage'))
 
 export interface StoredFile {
   originalFilename: string
