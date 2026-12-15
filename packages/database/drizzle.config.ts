@@ -3,7 +3,7 @@ import { config } from 'dotenv'
 
 config({ path: '../../.env' })
 
-const connectionString = process.env['DATABASE_URL']
+const connectionString = process.env['DATABASE_URL_UNPOOLED'] || process.env['DATABASE_URL']
 
 if (!connectionString) {
   throw new Error(
