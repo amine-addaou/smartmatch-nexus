@@ -150,8 +150,9 @@ export default function PublicJobsPage() {
       if (res.ok) {
         const json = await res.json()
         if (json.success) {
-          setJobs(json.data || [])
-          setTotalJobs(json.meta?.total || 0)
+          const rows = json.data || []
+          setJobs(rows)
+          setTotalJobs(json.meta?.total || rows.length)
           setTotalPages(json.meta?.totalPages || 1)
           setPage(json.meta?.page || 1)
           setActiveSources(json.meta?.providersSucceeded || [])
@@ -1187,9 +1188,6 @@ export default function PublicJobsPage() {
           setApplyJobTarget(null)
         }}
       />
-
-      {/* Floating Career Assistant */}
-      <NexusAIChat mode="candidate_coach" candidateName={currentUser?.firstName} />
     </div>
   )
 }

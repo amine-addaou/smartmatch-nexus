@@ -7,23 +7,15 @@ import './home.css'
 
 const EDITORIAL_UNIVERSES = [
   {
-    tag: 'Ingénierie & Produit',
-    title: 'Tech, Data & Cloud',
-    subtitle: 'Équipes produit, cybersécurité et architecture moderne au Maroc et en Europe.',
+    tag: 'Offres en direct',
+    title: 'Postes & Missions',
+    subtitle: 'Offres récentes au Maroc, en Europe et en télétravail classées selon votre profil.',
     image: '/images/home/track-tech.jpg',
     alt: 'Espace de travail d’ingénierie et design contemporain',
-    href: '/jobs?q=Full-Stack',
+    href: '/jobs',
   },
   {
-    tag: 'Flexibilité & Liberté',
-    title: 'Hybride & Télétravail',
-    subtitle: 'Organisations distribuées recrutant des talents francophones et internationaux.',
-    image: '/images/home/track-remote.jpg',
-    alt: 'Bureau lumineux ouvert sur la mer et les oliviers',
-    href: '/jobs?q=remote',
-  },
-  {
-    tag: 'Annuaire en direct',
+    tag: 'Annuaire vérifié',
     title: 'Entreprises qui recrutent',
     subtitle: 'Explorez les équipes actives, leur culture et leur dossier complet avant d’échanger.',
     image: '/images/home/community-loft.jpg',
@@ -37,6 +29,14 @@ const EDITORIAL_UNIVERSES = [
     image: '/images/home/track-career.jpg',
     alt: 'Bureau minimaliste dédié à la préparation de carrière',
     href: '/analyze-cv',
+  },
+  {
+    tag: 'Discrétion & Confiance',
+    title: 'Mode Discret & Sécurité',
+    subtitle: 'Gardez le contrôle complet de votre identité et de vos données personnelles.',
+    image: '/images/home/track-remote.jpg',
+    alt: 'Bureau lumineux ouvert sur la mer et les oliviers',
+    href: '/security',
   },
 ] as const
 
@@ -213,7 +213,7 @@ export default function HomePage() {
                   >
                     {item.tag}
                   </div>
-                  <h3 style={{ margin: '0 0 8px', fontSize: '1.48rem', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.15 }}>
+                  <h3 style={{ margin: '0 0 8px', fontSize: '1.48rem', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.15, color: '#FAF8F4' }}>
                     {item.title}
                   </h3>
                   <p style={{ margin: '0 0 16px', fontSize: '0.9rem', lineHeight: 1.58, color: 'rgba(250, 248, 244, 0.84)', maxWidth: '420px' }}>

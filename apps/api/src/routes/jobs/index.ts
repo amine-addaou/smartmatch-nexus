@@ -153,12 +153,32 @@ export const jobRoutes: FastifyPluginAsync = async (app) => {
         return 0
       }
 
+      // When user explicitly typed a city, strictly prioritize exact city matches and sort newest first
+      const explicitCityNorm = (query.city || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim()
+
+      const cityFilteredPool = explicitCityNorm
+        ? (() => {
+            const matching = result.jobs.filter((j) => {
+              const hay = `${j.location} ${j.country || ''} ${j.title} ${j.description}`
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+              return hay.includes(explicitCityNorm)
+            })
+            return matching.length > 0 ? matching : result.jobs
+          })()
+        : result.jobs
+
       const enrichedJobs = profileContext
-        ? result.jobs
+        ? cityFilteredPool
             .map((job) => {
               const evalRes = scoreCandidateJobMatch(job, {
                 headline: profileContext!.headline ?? null,
-                currentCity: profileContext!.city ?? null,
+                currentCity: query.city || profileContext!.city || null,
                 currentCountry: profileContext!.country ?? null,
                 skills: profileContext!.skills || [],
               })
@@ -172,10 +192,13 @@ export const jobRoutes: FastifyPluginAsync = async (app) => {
             })
             .sort((a, b) => {
               if (b._geoTier !== a._geoTier) return b._geoTier - a._geoTier
-              return (b.profileMatchScore || 0) - (a.profileMatchScore || 0)
+              if ((b.profileMatchScore || 0) !== (a.profileMatchScore || 0)) {
+                return (b.profileMatchScore || 0) - (a.profileMatchScore || 0)
+              }
+              return new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
             })
             .map(({ _geoTier: _, ...clean }) => clean)
-        : result.jobs
+        : cityFilteredPool
 
       return reply.send({
         success: true,
@@ -183,7 +206,7 @@ export const jobRoutes: FastifyPluginAsync = async (app) => {
         meta: {
           page: result.page,
           limit: result.limit,
-          total: result.total,
+          total: enrichedJobs.length > 0 ? Math.max(enrichedJobs.length, result.total) : 0,
           totalPages: result.totalPages,
           providersQueried: result.providersQueried,
           providersSucceeded: result.providersSucceeded,

@@ -1,8 +1,7 @@
 // ==============================================================================
-// SmartMatch Nexus — Live Moroccan & Francophone Recruitment Feed Provider
-// Fetches real, live Moroccan recruitment announcements (Dreamjob.ma, ReKrute,
-// Emploi.ma, Alwadifa, direct employer campaigns) via Google News MA RSS.
-// Zero API keys, zero Chinese/off-topic noise, 100% real URLs.
+// SmartMatch Nexus — Live Fresh Recruitment Feed Provider (Maroc & International)
+// Fetches ONLY recent recruitment offers (when:30d) matching the exact query & city,
+// filtering out outdated years (2020-2024) and non-recruitment press articles.
 // ==============================================================================
 
 import type {
@@ -30,7 +29,10 @@ const MOROCCO_CITIES: Array<[string, string]> = [
 ]
 
 const RECRUITMENT_SIGNAL =
-  /recrut|offre|emploi|poste|cdi|cdd|stage|pfe|alternance|candidat|concours|dreamjob|rekrute|alwadifa|emploi\.ma|carriere|embauche|profils?/i
+  /recrut|offre|emploi|poste|cdi|cdd|stage|pfe|alternance|candidat|concours|dreamjob|rekrute|alwadifa|emploi\.ma|carriere|embauche|profils?|hiring|engineer|developer|developpeur/i
+
+const OUTDATED_YEAR_REGEX = /\b(2019|2020|2021|2022|2023|2024)\b/
+const MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000 // 90 days max
 
 function stripAccents(s: string): string {
   return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -47,9 +49,33 @@ function decodeHtml(s: string): string {
     .trim()
 }
 
-async function fetchGoogleMoroccoRss(query: string, maxItems = 10): Promise<Array<{ title: string; company: string; link: string; pubDate: string; source: string }>> {
+function expandSearchQuery(raw: string): string {
+  const norm = stripAccents(raw).toLowerCase().trim()
+  if (!norm) return 'informatique'
+  if (norm.includes('cyber')) return 'cybersecurite'
+  if (norm.includes('full-stack') || norm.includes('fullstack') || norm.includes('full stack')) return 'developpeur full stack'
+  if (norm.includes('cloud') || norm.includes('devops')) return 'devops cloud'
+  if (norm.includes('data') || norm.includes('python')) return 'data python'
+  return stripAccents(raw)
+    .replace(/\b(eleve|etudiant|senior|junior|en|de|du|la|le|et)\b/gi, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .slice(0, 3)
+    .join(' ') || 'informatique'
+}
+
+async function fetchFreshGoogleRss(
+  query: string,
+  geo: 'MA' | 'FR' | 'US',
+  maxItems = 12
+): Promise<Array<{ title: string; company: string; link: string; pubDate: string; pubMs: number; source: string }>> {
   try {
-    const url = `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=fr&gl=MA&ceid=MA:fr`
+    const hl = geo === 'US' ? 'en' : 'fr'
+    const ceid = `${geo}:${hl}`
+    // Enforce recent results with Google News `when:30d`
+    const datedQuery = `${query} when:30d`
+    const url = `https://news.google.com/rss/search?q=${encodeURIComponent(datedQuery)}&hl=${hl}&gl=${geo}&ceid=${ceid}`
     const res = await fetch(url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
@@ -60,15 +86,21 @@ async function fetchGoogleMoroccoRss(query: string, maxItems = 10): Promise<Arra
     const xml = await res.text()
     const items = xml.split('<item>').slice(1, maxItems + 1)
 
-    const out: Array<{ title: string; company: string; link: string; pubDate: string; source: string }> = []
+    const now = Date.now()
+    const out: Array<{ title: string; company: string; link: string; pubDate: string; pubMs: number; source: string }> = []
+
     for (const it of items) {
       let title = decodeHtml(it.match(/<title>([\s\S]*?)<\/title>/)?.[1] || '')
       const link = decodeHtml(it.match(/<link>([\s\S]*?)<\/link>/)?.[1] || '')
       const pubDate = decodeHtml(it.match(/<pubDate>([\s\S]*?)<\/pubDate>/)?.[1] || '')
-      const source = decodeHtml(it.match(/<source[^>]*>([\s\S]*?)<\/source>/)?.[1] || 'Maroc Emploi')
+      const source = decodeHtml(it.match(/<source[^>]*>([\s\S]*?)<\/source>/)?.[1] || 'Emploi Live')
 
       if (!title || !link) continue
+      if (OUTDATED_YEAR_REGEX.test(title)) continue
       if (!RECRUITMENT_SIGNAL.test(`${title} ${source}`)) continue
+
+      const pubMs = pubDate ? new Date(pubDate).getTime() : now
+      if (Number.isFinite(pubMs) && now - pubMs > MAX_AGE_MS) continue
 
       let company = source
       if (title.includes(' - ')) {
@@ -78,16 +110,12 @@ async function fetchGoogleMoroccoRss(query: string, maxItems = 10): Promise<Arra
         if (tail) company = tail
       }
 
-      // Try extracting real employer name from French recruitment headlines like "Recrutement Orange Business..." or "OCP recrute..."
       const recruteMatch = title.match(/^([A-ZÀ-Ÿ][A-Za-zÀ-ÿ0-9&.\s]{2,36}?)\s+recrute\b/i)
       const recrutementMatch = title.match(/Recrutement\s+(?:de\s+|chez\s+)?([A-ZÀ-Ÿ][A-Za-zÀ-ÿ0-9&.\s]{2,34}?)(?:\s+(?:pour|au|à|en|de|:|-))/i)
-      if (recruteMatch?.[1]) {
-        company = recruteMatch[1].trim()
-      } else if (recrutementMatch?.[1]) {
-        company = recrutementMatch[1].trim()
-      }
+      if (recruteMatch?.[1]) company = recruteMatch[1].trim()
+      else if (recrutementMatch?.[1]) company = recrutementMatch[1].trim()
 
-      out.push({ title, company, link, pubDate, source })
+      out.push({ title, company, link, pubDate, pubMs: Number.isFinite(pubMs) ? pubMs : now, source })
     }
     return out
   } catch {
@@ -104,35 +132,42 @@ export class DuckDuckGoJobsProvider implements JobSearchProvider {
 
   public async search(params: JobSearchParams): Promise<JobSearchProviderResult> {
     const startTime = Date.now()
-
     const rawKeyword = (params.search || params.profileContext?.headline || '').trim()
-    const cleanKeyword = stripAccents(rawKeyword)
-      .replace(/\b(eleve|etudiant|ingenieur|developpeur|senior|junior|en|de|du|la|le|et)\b/gi, ' ')
-      .replace(/\s+/g, ' ')
-      .trim()
-    const mainTerm = cleanKeyword.split(' ').slice(0, 2).join(' ') || 'informatique'
+    const mainTerm = expandSearchQuery(rawKeyword)
 
-    const rawLoc = (params.location || params.profileContext?.city || params.profileContext?.country || 'Maroc').trim()
+    const explicitLocation = (params.location || '').trim()
+    const rawLoc = explicitLocation || (params.profileContext?.city || params.profileContext?.country || 'Maroc').trim()
     const locNorm = stripAccents(rawLoc).toLowerCase()
+
     const isMoroccoTarget =
       /maroc|morocco|casa|rabat|fes|meknes|tanger|tangier|marrakech|agadir|oujda|kenitra|tetouan|sale|temara|mohammedia/.test(
         locNorm
       )
+    const isFranceTarget = /france|paris|lyon|marseille|toulouse|nantes|lille|bordeaux/.test(locNorm)
+    const geo: 'MA' | 'FR' | 'US' = isMoroccoTarget ? 'MA' : isFranceTarget ? 'FR' : 'MA'
 
-    const queries: string[] = []
-    if (isMoroccoTarget) {
+    const queries: Array<{ q: string; geo: 'MA' | 'FR' | 'US' }> = []
+    if (explicitLocation) {
+      // Strictly respect user's explicitly requested city/country first
+      queries.push({ q: `recrutement emploi ${stripAccents(explicitLocation)} ${mainTerm}`, geo })
+      if (isMoroccoTarget) {
+        queries.push({ q: `offre emploi ${stripAccents(explicitLocation)} maroc ${mainTerm}`, geo: 'MA' })
+      } else {
+        queries.push({ q: `hiring job ${stripAccents(explicitLocation)} ${mainTerm}`, geo: isFranceTarget ? 'FR' : 'US' })
+      }
+    } else if (isMoroccoTarget) {
       const specificCity = locNorm.includes('maroc') || locNorm.includes('morocco') ? '' : stripAccents(rawLoc)
       if (specificCity) {
-        queries.push(`recrutement ${specificCity} maroc ${mainTerm}`)
+        queries.push({ q: `recrutement ${specificCity} maroc ${mainTerm}`, geo: 'MA' })
       }
-      queries.push(`recrutement maroc ${mainTerm}`)
-      queries.push(`offre emploi maroc dreamjob OR rekrute ${mainTerm}`)
+      queries.push({ q: `recrutement maroc ${mainTerm}`, geo: 'MA' })
+      queries.push({ q: `offre emploi maroc ${mainTerm}`, geo: 'MA' })
     } else {
-      queries.push(`recrutement ${stripAccents(rawLoc)} ${mainTerm}`)
-      queries.push(`recrutement maroc ${mainTerm}`)
+      queries.push({ q: `recrutement ${stripAccents(rawLoc)} ${mainTerm}`, geo })
+      queries.push({ q: `recrutement maroc ${mainTerm}`, geo: 'MA' })
     }
 
-    const batches = await Promise.all(queries.slice(0, 3).map((q) => fetchGoogleMoroccoRss(q, 8)))
+    const batches = await Promise.all(queries.slice(0, 3).map((item) => fetchFreshGoogleRss(item.q, item.geo, 10)))
     const seen = new Set<string>()
     const offers: UnifiedJobOffer[] = []
 
@@ -156,7 +191,7 @@ export class DuckDuckGoJobsProvider implements JobSearchProvider {
           workMode = 'hybrid'
         }
 
-        let detectedCity = 'Maroc'
+        let detectedCity = explicitLocation || 'Maroc'
         let isMoc = isMoroccoTarget || /maroc|dreamjob|rekrute|alwadifa|emploi\.ma/.test(lower)
         for (const [needle, label] of MOROCCO_CITIES) {
           if (lower.includes(needle)) {
@@ -175,18 +210,21 @@ export class DuckDuckGoJobsProvider implements JobSearchProvider {
           country: isMoc ? 'Maroc' : rawLoc,
           contractType: contract,
           workMode,
-          description: `Opportunité réelle publiée au Maroc (${item.source}) : ${item.title}. Consultez l'annonce officielle ou préparez votre dossier directement via SmartMatch Nexus.`,
+          description: `Opportunité récente (${item.source}) : ${item.title}. Consultez l'annonce officielle ou préparez votre dossier directement via SmartMatch Nexus.`,
           summary: `${item.company} — ${item.title}`,
           skills: mainTerm.split(' ').filter((w) => w.length >= 3),
           url: item.link,
           source: isMoc ? `Maroc Live (${item.source})` : `Web Live (${item.source})`,
           sourceType: 'web_search',
           sourceLabel: isMoc ? `Maroc Direct · ${item.source}` : item.source,
-          publishedAt: item.pubDate ? new Date(item.pubDate).toISOString() : new Date().toISOString(),
+          publishedAt: new Date(item.pubMs).toISOString(),
           isRemote: workMode === 'remote',
         })
       }
     }
+
+    // Sort strictly newest first
+    offers.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
 
     return {
       providerName: this.name,

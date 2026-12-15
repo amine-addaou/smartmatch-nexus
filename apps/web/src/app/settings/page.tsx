@@ -500,7 +500,6 @@ export default function AccountSettingsPage() {
           )}
         </section>
       </div>
-      <NexusAIChat mode="candidate_coach" candidateName={firstName} />
     </div>
   )
 }

@@ -512,7 +512,6 @@ export default function CareerRadarPage() {
           </div>
         )}
       </section>
-      <NexusAIChat mode="candidate_coach" candidateName={user?.firstName} />
     </div>
   )
 }

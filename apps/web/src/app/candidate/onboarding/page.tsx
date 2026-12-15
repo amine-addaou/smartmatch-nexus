@@ -1173,8 +1173,6 @@ export default function CandidateOnboardingPage() {
           </div>
         )}
       </div>
-
-      <NexusAIChat mode="candidate_coach" candidateName={firstName} />
     </div>
   )
 }

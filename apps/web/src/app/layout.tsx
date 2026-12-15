@@ -6,6 +6,7 @@ import { Navbar } from '@/components/Navbar'
 import { Footer } from '@/components/Footer'
 import { PwaRegister } from '@/components/PwaRegister'
 import { AmbientBackground } from '@/components/AmbientBackground'
+import { NexusAIChat } from '@/components/NexusAIChat'
 
 export const metadata: Metadata = {
   title: 'SmartMatch Nexus — Recrutement Intelligent & Autonome',
@@ -49,6 +50,7 @@ export default function RootLayout({
               {children}
             </main>
             <Footer />
+            <NexusAIChat mode="candidate_coach" />
           </I18nProvider>
         </ThemeProvider>
       </body>
