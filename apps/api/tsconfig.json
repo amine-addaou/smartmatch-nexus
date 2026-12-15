@@ -1,7 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "lib": ["ES2022", "DOM"],
     "moduleResolution": "bundler",
+    "skipLibCheck": true,
     "outDir": "./dist",
     "rootDir": "./src"
   },
