@@ -1,7 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
   "regions": ["cdg1"],
   "buildCommand": "cd ../.. && pnpm --filter \"./packages/*\" build && pnpm --filter @smartmatch/api exec tsup src/vercel-handler.ts --format esm --out-dir dist --no-splitting",
+  "outputDirectory": ".",
   "functions": {
     "api/index.js": {
       "maxDuration": 30
