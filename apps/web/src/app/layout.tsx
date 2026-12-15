@@ -10,7 +10,9 @@ import { AmbientBackground } from '@/components/AmbientBackground'
 export const metadata: Metadata = {
   title: 'SmartMatch Nexus — Recrutement Intelligent & Autonome',
   description:
-    'Plateforme IA de recrutement éthique et souveraine. Matching sémantique explicable, mode Ghost protecteur et synchronisation omnicanale.',
+    'Plateforme intelligente de recrutement transparent et confidentiel. Recherche en temps réel, analyse de CV, mode Discret protecteur et réseau professionnel.',
+  authors: [{ name: 'Amine ADDAOU' }],
+  creator: 'Amine ADDAOU',
   manifest: '/manifest.json',
   icons: {
     icon: '/brand/smartmatch-nexus-logo.png',

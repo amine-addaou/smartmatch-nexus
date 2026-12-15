@@ -1,6 +1,7 @@
 {
   "name": "@smartmatch/api",
   "version": "1.0.0",
+  "author": "Amine ADDAOU",
   "private": true,
   "description": "SmartMatch Nexus — Serveur API Fastify",
   "main": "./dist/server.js",

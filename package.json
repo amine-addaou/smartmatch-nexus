@@ -1,6 +1,7 @@
 {
   "name": "smartmatch-nexus",
   "version": "1.0.0",
+  "author": "Amine ADDAOU",
   "private": true,
   "description": "SmartMatch Nexus — Plateforme intelligente de recrutement autonome",
   "scripts": {

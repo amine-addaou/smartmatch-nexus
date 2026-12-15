@@ -108,4 +108,4 @@ pnpm build
 ---
 
 ## 📜 Licences & Crédits
-Développé avec passion pour SmartMatch Nexus — La référence du recrutement autonome et responsable.
+Développé par **Amine ADDAOU** — SmartMatch Nexus.

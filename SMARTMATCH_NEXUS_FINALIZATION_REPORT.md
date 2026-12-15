@@ -3,7 +3,7 @@
 
 **Date :** 28 Octobre 2026  
 **Plateforme :** SmartMatch Nexus (Recrutement Autonome "Zero-Search")  
-**Auteur :** Antigravity AI Engineering  
+**Auteur :** Amine ADDAOU  
 **Version :** 1.2.0-Production-Ready  
 
 ---

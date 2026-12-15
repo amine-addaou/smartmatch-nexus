@@ -1,6 +1,7 @@
 {
   "name": "@smartmatch/web",
   "version": "1.0.0",
+  "author": "Amine ADDAOU",
   "private": true,
   "description": "SmartMatch Nexus — Application Web & PWA",
   "scripts": {
