@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "regions": ["cdg1"],
-  "buildCommand": "cd ../.. && pnpm --filter \"./packages/*\" build && pnpm --filter @smartmatch/api exec tsup --config tsup.vercel.config.ts",
+  "buildCommand": "cd ../.. && node packages/database/scripts/init-extensions.mjs && pnpm --filter @smartmatch/database exec drizzle-kit push --force && pnpm --filter \"./packages/*\" build && pnpm --filter @smartmatch/api exec tsup --config tsup.vercel.config.ts",
   "outputDirectory": "public",
   "functions": {
     "api/index.js": {
