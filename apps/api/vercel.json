@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["cdg1"],
+  "buildCommand": "cd ../.. && pnpm --filter \"./packages/*\" build",
   "functions": {
     "api/index.ts": {
       "maxDuration": 30
