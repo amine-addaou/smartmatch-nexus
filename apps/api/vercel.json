@@ -9,6 +9,16 @@
       "maxDuration": 30
     }
   },
+  "crons": [
+    {
+      "path": "/api/v1/system/cron/job-radar",
+      "schedule": "0 8 * * *"
+    },
+    {
+      "path": "/api/v1/system/cron/briefing",
+      "schedule": "0 9 * * 1"
+    }
+  ],
   "rewrites": [
     {
       "source": "/(.*)",
