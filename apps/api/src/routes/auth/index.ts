@@ -130,21 +130,29 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
       const otpCode = generateOtpCode()
       const otpHash = hashToken(`otp:${otpCode}`)
 
+      const verificationToken = generateUrlSafeToken(48)
+      const verificationTokenHash = hashToken(verificationToken)
       await db
         .update(users)
         .set({
           passwordHash,
           firstName: input.firstName,
           lastName: input.lastName,
+          emailVerificationToken: verificationTokenHash,
+          emailVerificationExpiresAt: verificationExpiresAt,
           passwordResetToken: otpHash,
           passwordResetExpiresAt: verificationExpiresAt,
           updatedAt: new Date(),
         })
         .where(eq(users.id, existingUser.id))
 
-      sendVerificationEmail(input.email, '', input.firstName, otpCode).catch(
-        (err) => routeLogger.error({ err, userId: existingUser.id }, 'Échec envoi email de vérification')
-      )
+      const emailDelivered = await Promise.race<boolean>([
+        sendVerificationEmail(input.email, verificationToken, input.firstName, otpCode).catch((err) => {
+          routeLogger.error({ err, userId: existingUser.id }, 'Échec envoi email de vérification')
+          return false
+        }),
+        new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 12000)),
+      ])
 
       return reply.status(200).send({
         success: true,
@@ -153,6 +161,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
           userId: existingUser.id,
           email: input.email,
           role: existingUser.role,
+          emailDelivered,
         },
       })
     }
@@ -216,16 +225,20 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
       })
     }
 
-    // Envoi de l'email de vérification avec OTP (asynchrone, ne bloque pas la réponse)
-    sendVerificationEmail(newUser.email, verificationToken, input.firstName, otpCode).catch(
-      (err) => routeLogger.error({ err, userId: newUser.id }, 'Échec envoi email de vérification')
-    )
-
     // Stockage du hash OTP dans la base de données (champ password_reset_token réutilisé pour OTP)
     await db.update(users).set({
       passwordResetToken: otpHash,
       passwordResetExpiresAt: verificationExpiresAt,
     }).where(eq(users.id, newUser.id))
+
+    // Envoi de l'email de vérification avec OTP (attendu avant réponse pour éviter le gel serverless)
+    await Promise.race<boolean>([
+      sendVerificationEmail(newUser.email, verificationToken, input.firstName, otpCode).catch((err) => {
+        routeLogger.error({ err, userId: newUser.id }, 'Échec envoi email de vérification')
+        return false
+      }),
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 12000)),
+    ])
 
     // Journal d'audit
     await db.insert(auditLogs).values({
@@ -768,9 +781,13 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
       })
       .where(eq(users.id, user.id))
 
-    sendVerificationEmail(user.email, verificationToken, user.firstName, otpCode).catch((err) =>
-      routeLogger.error({ err, userId: user.id }, 'Échec renvoi email de vérification')
-    )
+    await Promise.race<boolean>([
+      sendVerificationEmail(user.email, verificationToken, user.firstName, otpCode).catch((err) => {
+        routeLogger.error({ err, userId: user.id }, 'Échec renvoi email de vérification')
+        return false
+      }),
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 12000)),
+    ])
 
     return reply.send(successResponse)
   })
@@ -825,7 +842,7 @@ export const authRoutes: FastifyPluginAsync = async (app) => {
 
     const delivered = await Promise.race<boolean>([
       sendPasswordResetEmail(user.email, resetToken, user.firstName ?? '', otpCode).catch(() => false),
-      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 4500)),
+      new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 12000)),
     ])
 
     if (!delivered && process.env['NODE_ENV'] !== 'production') {

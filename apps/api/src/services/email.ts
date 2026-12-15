@@ -120,18 +120,25 @@ export function getPublicAppUrl(): string {
 
 function getFromHeader(customFrom?: string): string {
   if (customFrom) return customFrom
+  const fromName = (process.env['EMAIL_FROM_NAME'] ?? 'SmartMatch Nexus').replace(/"/g, '')
+  const host = (process.env['SMTP_HOST'] ?? '').toLowerCase()
+  const smtpUser = process.env['SMTP_USER']?.trim()
+
+  // Alignement SPF/DKIM/DMARC obligatoire pour Gmail SMTP :
+  // l'adresse d'expéditeur doit correspondre au compte authentifié pour arriver en Boîte de réception (jamais en Spam).
+  if (host.includes('gmail.com') && smtpUser) {
+    return `"${fromName}" <${smtpUser}>`
+  }
+
   if (process.env['EMAIL_FROM']) return process.env['EMAIL_FROM']
-  const fromName = process.env['EMAIL_FROM_NAME'] ?? 'SmartMatch Nexus'
   const fromAddr =
     process.env['EMAIL_FROM_ADDRESS'] ??
-    process.env['SMTP_USER'] ??
+    smtpUser ??
     'no-reply@smartmatch-nexus.com'
   return `"${fromName}" <${fromAddr}>`
 }
 
-export function getTransporter(): nodemailer.Transporter | null {
-  if (transporter) return transporter
-
+function buildTransporter(): nodemailer.Transporter | null {
   const host = process.env['SMTP_HOST']
   const port = Number(process.env['SMTP_PORT'] ?? 587)
   const user = process.env['SMTP_USER'] || process.env['EMAIL_FROM_ADDRESS']
@@ -139,10 +146,11 @@ export function getTransporter(): nodemailer.Transporter | null {
   const secure = process.env['SMTP_SECURE'] === 'true' || port === 465
 
   if (host && user && pass) {
-    transporter = nodemailer.createTransport({
+    return nodemailer.createTransport({
       host,
       port,
       secure,
+      requireTLS: !secure,
       auth: { user, pass },
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,
@@ -151,7 +159,6 @@ export function getTransporter(): nodemailer.Transporter | null {
         rejectUnauthorized: process.env['NODE_ENV'] === 'production',
       },
     })
-    return transporter
   }
 
   // MailHog / local SMTP sans authentification uniquement en développement
@@ -160,16 +167,25 @@ export function getTransporter(): nodemailer.Transporter | null {
     host &&
     (host === 'localhost' || host === '127.0.0.1' || host === 'mailhog')
   ) {
-    transporter = nodemailer.createTransport({
+    return nodemailer.createTransport({
       host,
       port,
       secure: false,
       ignoreTLS: true,
     })
-    return transporter
   }
 
   return null
+}
+
+export function getTransporter(): nodemailer.Transporter | null {
+  // En environnement serverless (Vercel), ne pas réutiliser un socket figé entre deux invocations
+  if (process.env['VERCEL']) {
+    return buildTransporter()
+  }
+  if (transporter) return transporter
+  transporter = buildTransporter()
+  return transporter
 }
 
 export async function verifySmtpConnection(): Promise<{ ok: boolean; provider: string; error?: string }> {
@@ -285,9 +301,10 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
   }
 
   try {
+    const replyTo = options.replyTo || process.env['SMTP_USER'] || undefined
     const info = await transport.sendMail({
       from: getFromHeader(options.from),
-      replyTo: options.replyTo,
+      replyTo,
       to: recipient,
       subject: options.subject,
       text: options.text,
@@ -295,6 +312,7 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
       attachments: options.attachments,
       headers: {
         'X-Auto-Response-Suppress': 'OOF, AutoReply',
+        'X-Entity-Ref-ID': randomUUID(),
       },
     })
 
@@ -328,6 +346,10 @@ export async function sendEmail(options: EmailOptions): Promise<boolean> {
     })
     emailLogger.error({ err: msg, recipientDomain, template }, 'Échec d\'envoi SMTP')
     return false
+  } finally {
+    if (process.env['VERCEL']) {
+      transport.close()
+    }
   }
 }
 
@@ -422,27 +444,33 @@ export async function sendVerificationEmail(
   otpCode?: string
 ): Promise<boolean> {
   const appUrl = getPublicAppUrl()
-  const verifyUrl = `${appUrl}/verify-email?token=${encodeURIComponent(token)}`
+  const hasToken = Boolean(token && token.trim().length > 0)
+  const verifyUrl = hasToken ? `${appUrl}/verify-email?token=${encodeURIComponent(token)}` : ''
   const greeting = firstName ? `Bonjour ${firstName},` : 'Bonjour,'
   const formattedOtp = otpCode ? `${otpCode.slice(0, 3)} ${otpCode.slice(3)}` : '------'
 
-  const subject = `SmartMatch Nexus — Confirmez votre compte (${formattedOtp})`
+  const subject = `Votre code de confirmation SmartMatch Nexus : ${formattedOtp}`
 
   const text = [
     greeting,
     '',
     'Bienvenue sur SmartMatch Nexus.',
     '',
-    'Votre code de confirmation à 6 chiffres :',
+    'Voici votre code de confirmation à 6 chiffres :',
     `  ${formattedOtp}`,
     '',
-    'Vous pouvez saisir ce code sur votre écran d\'inscription ou confirmer directement via ce lien :',
-    verifyUrl,
+    ...(hasToken
+      ? [
+          'Vous pouvez saisir ce code sur votre écran d\'inscription ou confirmer directement via ce lien :',
+          verifyUrl,
+          '',
+        ]
+      : ['Saisissez ce code sur votre écran d\'inscription pour activer votre espace.', '']),
+    'Ce code est valable 24 heures.',
+    'Si vous n\'êtes pas à l\'origine de cette inscription, ignorez simplement ce message.',
     '',
-    'Ce code et ce lien sont valables 24 heures.',
-    'Si vous n\'êtes pas à l\'origine de cette inscription, ignorez ce message.',
-    '',
-    '— L\'équipe SmartMatch Nexus',
+    'Cordialement,',
+    'L\'équipe SmartMatch Nexus',
   ].join('\n')
 
   const otpDigits = (otpCode || '------')
@@ -455,7 +483,7 @@ export async function sendVerificationEmail(
 
   const contentHtml = `
     <p style="margin-top:0;">${greeting}</p>
-    <p>Merci d'avoir créé votre compte sur <strong>SmartMatch Nexus</strong>. Pour activer votre espace, saisissez le code ci-dessous ou cliquez sur le bouton de confirmation :</p>
+    <p>Merci d'avoir créé votre compte sur <strong>SmartMatch Nexus</strong>. Pour activer votre espace, saisissez le code ci-dessous${hasToken ? ' ou cliquez sur le bouton de confirmation' : ''} :</p>
 
     <div style="background-color:#F7F4EE;border:1px solid #E7E2D8;border-radius:14px;padding:24px 16px;text-align:center;margin:24px 0;">
       <p style="font-size:11px;text-transform:uppercase;letter-spacing:2px;color:#78716C;margin:0 0 14px 0;">Code de confirmation</p>
@@ -470,14 +498,18 @@ export async function sendVerificationEmail(
     title: 'Confirmez votre adresse email',
     preheader: `Votre code SmartMatch Nexus : ${formattedOtp}`,
     contentHtml,
-    actionButton: {
-      label: 'Confirmer mon adresse email',
-      url: verifyUrl,
-    },
-    secondaryLink: {
-      label: 'Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur',
-      url: verifyUrl,
-    },
+    ...(hasToken
+      ? {
+          actionButton: {
+            label: 'Confirmer mon adresse email',
+            url: verifyUrl,
+          },
+          secondaryLink: {
+            label: 'Si le bouton ne fonctionne pas, copiez ce lien dans votre navigateur',
+            url: verifyUrl,
+          },
+        }
+      : {}),
     securityNotice:
       'SmartMatch Nexus ne vous demandera jamais votre mot de passe par email. Si vous n\'êtes pas à l\'origine de cette inscription, vous pouvez ignorer cet email.',
   })
