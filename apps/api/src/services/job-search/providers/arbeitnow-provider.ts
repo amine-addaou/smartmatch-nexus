@@ -4,6 +4,7 @@
 // ==============================================================================
 
 import type { JobSearchProvider, JobSearchParams, JobSearchProviderResult, UnifiedJobOffer, JobContractType, JobWorkMode } from '../types.js'
+import { getSpecialtyTerms, stripAccents } from './duckduckgo-jobs-provider.js'
 
 let cachedArbeitnowJobs: UnifiedJobOffer[] = []
 let lastArbeitnowFetchTime = 0
@@ -93,20 +94,27 @@ export class ArbeitnowJobProvider implements JobSearchProvider {
         }
       }
 
-      // Filter in-memory cached results
+      // Filter in-memory cached results using specialty synonyms
       let filtered = cachedArbeitnowJobs
 
       if (params.search) {
-        const queryTerms = params.search.toLowerCase().split(/\s+/).filter(Boolean)
-        filtered = filtered.filter((job) => {
-          const haystack = `${job.title} ${job.company} ${job.description} ${job.skills.join(' ')}`.toLowerCase()
-          return queryTerms.some((term) => haystack.includes(term))
-        })
+        const terms = getSpecialtyTerms(params.search)
+        if (terms.length > 0) {
+          filtered = filtered.filter((job) => {
+            const haystack = stripAccents(`${job.title} ${job.company} ${job.description} ${job.skills.join(' ')}`).toLowerCase()
+            return terms.some((term) => haystack.includes(term))
+          })
+        }
       }
 
+      // Only hard-filter by location if user explicitly requested a European city present in Arbeitnow
       if (params.location) {
-        const loc = params.location.toLowerCase()
-        filtered = filtered.filter((job) => job.location.toLowerCase().includes(loc))
+        const loc = stripAccents(params.location).toLowerCase()
+        const isMoroccoOrGlobal = /maroc|morocco|fes|rabat|casa|tanger|marrakech|agadir|meknes|oujda|kenitra|remote|teletravail/.test(loc)
+        if (!isMoroccoOrGlobal) {
+          const locMatched = filtered.filter((job) => stripAccents(job.location).toLowerCase().includes(loc))
+          if (locMatched.length > 0) filtered = locMatched
+        }
       }
 
       if (params.workMode && params.workMode !== 'all') {

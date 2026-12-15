@@ -145,8 +145,8 @@ export const jobRoutes: FastifyPluginAsync = async (app) => {
         contractType: query.contractType,
         workMode: query.workMode,
         source: query.source,
-        page: query.page,
-        limit: query.limit,
+        page: 1,
+        limit: 50,
         profileContext,
       })
 
@@ -206,14 +206,21 @@ export const jobRoutes: FastifyPluginAsync = async (app) => {
         })
         .map(({ _geoRing: _, _pubMs: __, ...clean }) => clean)
 
+      const totalMatched = enrichedJobs.length
+      const pageNum = Math.max(1, query.page || 1)
+      const pageLimit = Math.max(1, Math.min(50, query.limit || 20))
+      const totalPages = Math.max(1, Math.ceil(totalMatched / pageLimit))
+      const offset = (pageNum - 1) * pageLimit
+      const paginatedJobs = enrichedJobs.slice(offset, offset + pageLimit)
+
       return reply.send({
         success: true,
-        data: enrichedJobs,
+        data: paginatedJobs,
         meta: {
-          page: result.page,
-          limit: result.limit,
-          total: enrichedJobs.length,
-          totalPages: result.totalPages,
+          page: pageNum,
+          limit: pageLimit,
+          total: totalMatched,
+          totalPages,
           providersQueried: result.providersQueried,
           providersSucceeded: result.providersSucceeded,
           executionTimeMs: result.executionTimeMs,

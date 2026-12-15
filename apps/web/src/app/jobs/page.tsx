@@ -152,7 +152,7 @@ export default function PublicJobsPage() {
         if (json.success) {
           const rows = json.data || []
           setJobs(rows)
-          setTotalJobs(json.meta?.total || rows.length)
+          setTotalJobs(Math.max(Number(json.meta?.total || 0), rows.length))
           setTotalPages(json.meta?.totalPages || 1)
           setPage(json.meta?.page || 1)
           setActiveSources(json.meta?.providersSucceeded || [])

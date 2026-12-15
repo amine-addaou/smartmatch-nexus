@@ -85,11 +85,13 @@ export function matchesSpecialtyStrict(text: string, rawQuery: string): boolean 
 function expandSearchQuery(raw: string): string {
   const norm = stripAccents(raw).toLowerCase().trim()
   if (!norm) return 'informatique'
-  if (norm.includes('cyber')) return 'cybersecurite'
+  if (norm.includes('cyber') || norm.includes('securit')) return 'cybersecurite'
   if (norm.includes('full-stack') || norm.includes('fullstack') || norm.includes('full stack')) return 'developpeur full stack'
-  if (norm.includes('cloud') || norm.includes('devops')) return 'devops cloud'
-  if (norm.includes('data') || norm.includes('python')) return 'data python'
+  if (norm.includes('devops') || norm.includes('ci/cd')) return 'devops'
+  if (norm.includes('cloud')) return 'cloud'
+  if (norm.includes('data') || norm.includes('python') || norm.includes('ia')) return 'data python'
   return stripAccents(raw)
+    .replace(/[&/|]+/g, ' ')
     .replace(/\b(eleve|etudiant|senior|junior|en|de|du|la|le|et)\b/gi, ' ')
     .replace(/\s+/g, ' ')
     .trim()
@@ -101,12 +103,12 @@ function expandSearchQuery(raw: string): string {
 async function fetchFreshGoogleRss(
   query: string,
   geo: 'MA' | 'FR' | 'US',
-  maxItems = 12
+  maxItems = 20
 ): Promise<Array<{ title: string; company: string; link: string; pubDate: string; pubMs: number; source: string }>> {
   try {
     const hl = geo === 'US' ? 'en' : 'fr'
     const ceid = `${geo}:${hl}`
-    const datedQuery = `${query} when:45d`
+    const datedQuery = `${query} when:90d`
     const url = `https://news.google.com/rss/search?q=${encodeURIComponent(datedQuery)}&hl=${hl}&gl=${geo}&ceid=${ceid}`
     const res = await fetch(url, {
       headers: {
@@ -178,25 +180,29 @@ export class DuckDuckGoJobsProvider implements JobSearchProvider {
     const isFranceTarget = /france|paris|lyon|marseille|toulouse|nantes|lille|bordeaux/.test(locNorm)
     const geo: 'MA' | 'FR' | 'US' = isMoroccoTarget ? 'MA' : isFranceTarget ? 'FR' : 'MA'
 
-    // Expanding Geographic Rings — ALL queries enforce the exact specialty `mainTerm`
+    // Expanding Geographic Rings — ALL queries enforce the specialty `mainTerm` without brittle exact-phrase quotes
     const queries: Array<{ q: string; geo: 'MA' | 'FR' | 'US' }> = []
     if (explicitLocation && !locNorm.includes('maroc') && !locNorm.includes('morocco')) {
       // Ring 1: exact requested city + specialty
-      queries.push({ q: `recrutement "${mainTerm}" ${stripAccents(explicitLocation)}`, geo })
-      // Ring 2 & 3: country/Morocco + specialty (expanding ring when exact city has few specialty hits)
-      queries.push({ q: `recrutement "${mainTerm}" ${isMoroccoTarget ? 'maroc' : isFranceTarget ? 'france' : ''}`.trim(), geo })
-      // Ring 4: broader specialty in Morocco/Remote
+      queries.push({ q: `recrutement ${mainTerm} ${stripAccents(explicitLocation)}`, geo })
+      // Ring 2: country/Morocco + specialty
+      queries.push({ q: `recrutement ${mainTerm} ${isMoroccoTarget ? 'maroc' : isFranceTarget ? 'france' : ''}`.trim(), geo })
+      // Ring 3: Morocco job boards (CDI/Stage/Offre)
       queries.push({ q: `offre emploi ${mainTerm} maroc`, geo: 'MA' })
+      // Ring 4: Francophone / Remote international
+      queries.push({ q: `emploi ${mainTerm} remote OR france`, geo: 'FR' })
     } else if (isMoroccoTarget) {
-      queries.push({ q: `recrutement "${mainTerm}" maroc`, geo: 'MA' })
+      queries.push({ q: `recrutement ${mainTerm} maroc`, geo: 'MA' })
       queries.push({ q: `offre emploi ${mainTerm} maroc`, geo: 'MA' })
-      queries.push({ q: `stage OR cdi ${mainTerm} maroc`, geo: 'MA' })
+      queries.push({ q: `${mainTerm} casablanca OR rabat OR tanger OR fes emploi`, geo: 'MA' })
+      queries.push({ q: `emploi ${mainTerm} remote OR france`, geo: 'FR' })
     } else {
-      queries.push({ q: `recrutement "${mainTerm}" ${stripAccents(rawLoc)}`, geo })
+      queries.push({ q: `recrutement ${mainTerm} ${stripAccents(rawLoc)}`, geo })
       queries.push({ q: `offre emploi ${mainTerm} remote OR maroc`, geo: 'MA' })
+      queries.push({ q: `emploi ${mainTerm} france`, geo: 'FR' })
     }
 
-    const batches = await Promise.all(queries.slice(0, 3).map((item) => fetchFreshGoogleRss(item.q, item.geo, 10)))
+    const batches = await Promise.all(queries.slice(0, 4).map((item) => fetchFreshGoogleRss(item.q, item.geo, 20)))
     const seen = new Set<string>()
     const offers: UnifiedJobOffer[] = []
 

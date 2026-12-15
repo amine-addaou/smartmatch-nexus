@@ -3,7 +3,30 @@
 // Provides verified real-time remote tech, cybersecurity & engineering jobs
 // ==============================================================================
 
-import type { JobSearchProvider, JobSearchParams, JobSearchProviderResult, UnifiedJobOffer, JobContractType, JobWorkMode } from '../types.js'
+import type { JobSearchProvider, JobSearchParams, JobSearchProviderResult, UnifiedJobOffer, JobContractType } from '../types.js'
+import { getSpecialtyTerms, stripAccents } from './duckduckgo-jobs-provider.js'
+
+function toRemotiveQuery(raw?: string): string {
+  if (!raw) return ''
+  const norm = stripAccents(raw).toLowerCase().trim()
+  if (!norm || norm === 'teletravail' || norm === 'remote') return ''
+  if (norm.includes('cyber') || norm.includes('securit') || norm.includes('soc') || norm.includes('pentest')) return 'security'
+  if (norm.includes('devops') || norm.includes('ci/cd') || norm.includes('sre')) return 'devops'
+  if (norm.includes('cloud') || norm.includes('aws') || norm.includes('azure')) return 'cloud'
+  if (norm.includes('full-stack') || norm.includes('fullstack') || norm.includes('full stack')) return 'full stack'
+  if (norm.includes('python') || norm.includes('data') || norm.includes('machine learning') || norm.includes('ia')) return 'python'
+  if (norm.includes('frontend') || norm.includes('react')) return 'react'
+  if (norm.includes('backend') || norm.includes('node')) return 'backend'
+  // Strip French noise & symbols (& / -) that break Remotive's literal query parser
+  return norm
+    .replace(/[&/|]+/g, ' ')
+    .replace(/\b(ingenieur|developpeur|eleve|etudiant|senior|junior|en|de|du|la|le|et)\b/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .split(' ')
+    .slice(0, 2)
+    .join(' ')
+}
 
 function stripHtml(input: string): string {
   if (!input) return ''
@@ -35,10 +58,11 @@ export class RemotiveJobProvider implements JobSearchProvider {
 
     try {
       const url = new URL('https://remotive.com/api/remote-jobs')
-      if (params.search) {
-        url.searchParams.set('search', params.search)
+      const cleanQuery = toRemotiveQuery(params.search)
+      if (cleanQuery) {
+        url.searchParams.set('search', cleanQuery)
       }
-      url.searchParams.set('limit', String(params.limit || 30))
+      url.searchParams.set('limit', String(Math.max(40, params.limit || 40)))
 
       const res = await fetch(url.toString(), {
         headers: {
@@ -106,23 +130,18 @@ export class RemotiveJobProvider implements JobSearchProvider {
         }
       })
 
-      // Filtrage strict par mot-clé et localisation pour ne JAMAIS renvoyer d'offres non pertinentes
+      // Filtrage par spécialité (synonymes inclus) — on conserve toutes les offres Remote/EMEA/Worldwide
+      // pour que le classement par anneaux géographiques les place proprement après les offres locales Maroc.
       let filtered = jobs
       if (params.search) {
-        const normalize = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-        const terms = normalize(params.search).split(/\s+/).filter(Boolean)
-        filtered = filtered.filter((j) => {
-          const haystack = normalize(`${j.title} ${j.company} ${j.description} ${j.skills.join(' ')} ${j.tags?.join(' ') || ''}`)
-          return terms.some((t) => haystack.includes(t))
-        })
-      }
-
-      if (params.location) {
-        const loc = params.location.toLowerCase()
-        filtered = filtered.filter((j) => {
-          const jobLoc = `${j.location} ${j.country}`.toLowerCase()
-          return jobLoc.includes(loc) || (jobLoc.includes('worldwide') || jobLoc.includes('anywhere'))
-        })
+        const terms = getSpecialtyTerms(params.search)
+        if (terms.length > 0) {
+          const matched = filtered.filter((j) => {
+            const haystack = stripAccents(`${j.title} ${j.company} ${j.description} ${j.skills.join(' ')} ${j.tags?.join(' ') || ''}`).toLowerCase()
+            return terms.some((t) => haystack.includes(t))
+          })
+          if (matched.length > 0) filtered = matched
+        }
       }
 
       return {

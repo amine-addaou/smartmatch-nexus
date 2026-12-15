@@ -6,6 +6,7 @@
 import { InternalDbJobProvider } from './providers/internal-db-provider.js'
 import { ArbeitnowJobProvider } from './providers/arbeitnow-provider.js'
 import { RemotiveJobProvider } from './providers/remotive-provider.js'
+import { HimalayasJobProvider } from './providers/himalayas-provider.js'
 import { DuckDuckGoJobsProvider } from './providers/duckduckgo-jobs-provider.js'
 import { SearXNGJobProvider } from './providers/searxng-provider.js'
 import type {
@@ -131,6 +132,7 @@ export class JobAggregator {
     this.providers = [
       new InternalDbJobProvider(),
       new RemotiveJobProvider(),
+      new HimalayasJobProvider(),
       new DuckDuckGoJobsProvider(),
       new ArbeitnowJobProvider(),
       new SearXNGJobProvider(),
@@ -158,7 +160,11 @@ export class JobAggregator {
       selectedProviders = this.providers.filter((p) => p instanceof InternalDbJobProvider)
     } else if (params.source === 'external') {
       selectedProviders = this.providers.filter(
-        (p) => p instanceof RemotiveJobProvider || p instanceof ArbeitnowJobProvider || p instanceof SearXNGJobProvider
+        (p) =>
+          p instanceof RemotiveJobProvider ||
+          p instanceof HimalayasJobProvider ||
+          p instanceof ArbeitnowJobProvider ||
+          p instanceof SearXNGJobProvider
       )
     } else if (params.source === 'web') {
       selectedProviders = this.providers.filter((p) => p instanceof DuckDuckGoJobsProvider)
