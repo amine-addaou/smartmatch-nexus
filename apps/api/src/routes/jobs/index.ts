@@ -29,7 +29,8 @@ import {
 } from '@smartmatch/shared'
 import { eq, and, sql, desc, ilike } from 'drizzle-orm'
 import { jobAggregator } from '../../services/job-search/job-aggregator.js'
-import { scoreCandidateJobMatch } from '../../services/job-radar-scheduler.js'
+import { scoreCandidateJobMatch, getNearbyCities } from '../../services/job-radar-scheduler.js'
+import { matchesSpecialtyStrict, stripAccents } from '../../services/job-search/providers/duckduckgo-jobs-provider.js'
 import { requireAuth, requireRecruiter, optionalAuth } from '../../lib/auth.js'
 import { enqueueMatchComputation } from '../../services/queue.js'
 import { sendApplicationEmails } from '../../services/email.js'
@@ -117,17 +118,25 @@ export const jobRoutes: FastifyPluginAsync = async (app) => {
         }
       }
 
-      // Build intelligent profile-first search seed when user hasn't typed a manual filter
+      // Automatic approximate geolocation from Vercel edge headers (before user even types a city!)
+      const ipCityRaw = String(request.headers['x-vercel-ip-city'] || '').trim()
+      const ipCountryCode = String(request.headers['x-vercel-ip-country'] || '').trim().toUpperCase()
+      const ipCity = ipCityRaw ? decodeURIComponent(ipCityRaw) : undefined
+      const ipCountry = ipCountryCode === 'MA' ? 'Maroc' : ipCountryCode === 'FR' ? 'France' : ipCountryCode || undefined
+
+      // Build intelligent profile + approximate-location search seed
       let autoSearch = effectiveSearch
       let autoLocation = query.city
-      if (!effectiveSearch && !query.city && profileContext) {
+      if (!effectiveSearch && profileContext) {
         const stopWords = new Set(['eleve', 'élève', 'etudiant', 'étudiant', 'ingenieur', 'ingénieur', 'en', 'de', 'du', 'la', 'le', 'et'])
         const headlineKeywords = (profileContext.headline || '')
           .split(/[\s,/\-|]+/)
           .filter((w) => w.length >= 3 && !stopWords.has(w.toLowerCase()))
           .slice(0, 2)
         autoSearch = headlineKeywords.join(' ') || profileContext.skills?.[0] || undefined
-        autoLocation = profileContext.city || profileContext.country || undefined
+      }
+      if (!autoLocation) {
+        autoLocation = profileContext?.city || ipCity || profileContext?.country || ipCountry || 'Maroc'
       }
 
       const result = await jobAggregator.searchJobs({
@@ -141,64 +150,61 @@ export const jobRoutes: FastifyPluginAsync = async (app) => {
         profileContext,
       })
 
-      // Strict geographic tiering (exact city > nearby city > candidate country/Morocco > remote > international)
-      // combined with profile semantic & skills match score
-      const getGeoTier = (proxLabel: string | null, loc: string, country: string): number => {
-        const txt = `${loc} ${country}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
-        if (proxLabel?.startsWith('À ')) return 4
-        if (proxLabel?.startsWith('Près de ')) return 3
-        if (proxLabel && proxLabel !== 'Télétravail') return 2
-        if (/maroc|morocco|casablanca|rabat|fes|tanger|marrakech|agadir|meknes/.test(txt)) return 2
-        if (proxLabel === 'Télétravail' || txt.includes('remote')) return 1
-        return 0
+      // 1. Imperatively enforce requested specialty across ALL providers (Remotive, Arbeitnow, Web, DB)
+      const specialtyPool = effectiveSearch
+        ? result.jobs.filter((j) =>
+            matchesSpecialtyStrict(`${j.title} ${j.description} ${(j.skills || []).join(' ')}`, effectiveSearch)
+          )
+        : result.jobs
+      const activePool = specialtyPool.length > 0 ? specialtyPool : result.jobs
+
+      // 2. Expanding Geographic Ring Ranking (keeping specialty 100% intact):
+      // Ring 4: Exact city -> Ring 3: Nearby cities -> Ring 2: Country (Maroc) -> Ring 1: Remote -> Ring 0: International
+      const targetCity = query.city || profileContext?.city || ipCity || ''
+      const targetCityNorm = stripAccents(targetCity).toLowerCase().trim()
+      const targetCountry = profileContext?.country || ipCountry || 'Maroc'
+      const targetCountryNorm = stripAccents(targetCountry).toLowerCase().trim()
+      const nearbyCities = getNearbyCities(targetCity)
+
+      const computeGeoRing = (loc: string, country: string, isRemote: boolean): { ring: number; label: string | null } => {
+        const txt = stripAccents(`${loc} ${country}`).toLowerCase()
+        if (targetCityNorm && txt.includes(targetCityNorm)) return { ring: 4, label: `À ${targetCity}` }
+        if (nearbyCities.length > 0 && nearbyCities.some((nc) => txt.includes(nc))) return { ring: 3, label: `Près de ${targetCity}` }
+        if ((targetCountryNorm && txt.includes(targetCountryNorm)) || /maroc|morocco|casablanca|rabat|fes|tanger|marrakech|agadir|meknes/.test(txt)) {
+          return { ring: 2, label: targetCountry || 'Maroc' }
+        }
+        if (isRemote || txt.includes('remote') || txt.includes('teletravail')) return { ring: 1, label: 'Télétravail' }
+        return { ring: 0, label: null }
       }
 
-      // When user explicitly typed a city, strictly prioritize exact city matches and sort newest first
-      const explicitCityNorm = (query.city || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .trim()
-
-      const cityFilteredPool = explicitCityNorm
-        ? (() => {
-            const matching = result.jobs.filter((j) => {
-              const hay = `${j.location} ${j.country || ''} ${j.title} ${j.description}`
-                .normalize('NFD')
-                .replace(/[\u0300-\u036f]/g, '')
-                .toLowerCase()
-              return hay.includes(explicitCityNorm)
-            })
-            return matching.length > 0 ? matching : result.jobs
-          })()
-        : result.jobs
-
-      const enrichedJobs = profileContext
-        ? cityFilteredPool
-            .map((job) => {
-              const evalRes = scoreCandidateJobMatch(job, {
-                headline: profileContext!.headline ?? null,
-                currentCity: query.city || profileContext!.city || null,
-                currentCountry: profileContext!.country ?? null,
-                skills: profileContext!.skills || [],
+      const enrichedJobs = activePool
+        .map((job) => {
+          const geoInfo = computeGeoRing(job.location, job.country || '', Boolean(job.isRemote))
+          const evalRes = profileContext
+            ? scoreCandidateJobMatch(job, {
+                headline: profileContext.headline ?? null,
+                currentCity: targetCity || null,
+                currentCountry: targetCountry || null,
+                skills: profileContext.skills || [],
               })
-              return {
-                ...job,
-                profileMatchScore: evalRes.score,
-                proximityLabel: evalRes.proximityLabel,
-                matchedSkills: evalRes.matchedSkills,
-                _geoTier: getGeoTier(evalRes.proximityLabel, job.location, job.country || ''),
-              }
-            })
-            .sort((a, b) => {
-              if (b._geoTier !== a._geoTier) return b._geoTier - a._geoTier
-              if ((b.profileMatchScore || 0) !== (a.profileMatchScore || 0)) {
-                return (b.profileMatchScore || 0) - (a.profileMatchScore || 0)
-              }
-              return new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
-            })
-            .map(({ _geoTier: _, ...clean }) => clean)
-        : cityFilteredPool
+            : null
+          return {
+            ...job,
+            profileMatchScore: evalRes?.score,
+            proximityLabel: geoInfo.label || evalRes?.proximityLabel || null,
+            matchedSkills: evalRes?.matchedSkills,
+            _geoRing: geoInfo.ring,
+            _pubMs: new Date(job.publishedAt).getTime() || 0,
+          }
+        })
+        .sort((a, b) => {
+          if (b._geoRing !== a._geoRing) return b._geoRing - a._geoRing
+          if ((b.profileMatchScore || 0) !== (a.profileMatchScore || 0)) {
+            return (b.profileMatchScore || 0) - (a.profileMatchScore || 0)
+          }
+          return b._pubMs - a._pubMs
+        })
+        .map(({ _geoRing: _, _pubMs: __, ...clean }) => clean)
 
       return reply.send({
         success: true,
@@ -206,7 +212,7 @@ export const jobRoutes: FastifyPluginAsync = async (app) => {
         meta: {
           page: result.page,
           limit: result.limit,
-          total: enrichedJobs.length > 0 ? Math.max(enrichedJobs.length, result.total) : 0,
+          total: enrichedJobs.length,
           totalPages: result.totalPages,
           providersQueried: result.providersQueried,
           providersSucceeded: result.providersSucceeded,

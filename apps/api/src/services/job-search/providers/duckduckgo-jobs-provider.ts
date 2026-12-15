@@ -1,7 +1,8 @@
 // ==============================================================================
-// SmartMatch Nexus — Live Fresh Recruitment Feed Provider (Maroc & International)
-// Fetches ONLY recent recruitment offers (when:30d) matching the exact query & city,
-// filtering out outdated years (2020-2024) and non-recruitment press articles.
+// SmartMatch Nexus — Specialty-Strict, Expanding-Geo Fresh Job Search Provider
+// 1. Imperatively enforces specialty relevance (zero off-topic jobs).
+// 2. Expands geographically in rings: exact city -> nearby cities -> country -> remote.
+// 3. Filters strictly to recent listings (when:45d, rejects 2019-2024 outdated years).
 // ==============================================================================
 
 import type {
@@ -32,9 +33,9 @@ const RECRUITMENT_SIGNAL =
   /recrut|offre|emploi|poste|cdi|cdd|stage|pfe|alternance|candidat|concours|dreamjob|rekrute|alwadifa|emploi\.ma|carriere|embauche|profils?|hiring|engineer|developer|developpeur/i
 
 const OUTDATED_YEAR_REGEX = /\b(2019|2020|2021|2022|2023|2024)\b/
-const MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000 // 90 days max
+const MAX_AGE_MS = 120 * 24 * 60 * 60 * 1000 // 120 days max
 
-function stripAccents(s: string): string {
+export function stripAccents(s: string): string {
   return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
 }
 
@@ -47,6 +48,38 @@ function decodeHtml(s: string): string {
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .trim()
+}
+
+export function getSpecialtyTerms(raw: string): string[] {
+  const norm = stripAccents(raw).toLowerCase().trim()
+  if (!norm) return []
+  if (norm.includes('cyber') || norm.includes('securit') || norm.includes('soc') || norm.includes('pentest')) {
+    return ['cyber', 'securit', 'security', 'soc', 'pentest', 'siem', 'devsecops', 'infosec', 'rssi', 'dgssi', 'firewall', 'iam', 'iso 27001']
+  }
+  if (norm.includes('full-stack') || norm.includes('fullstack') || norm.includes('full stack')) {
+    return ['full stack', 'full-stack', 'fullstack', 'react', 'node', 'typescript', 'javascript', 'next', 'angular', 'vue', 'developpeur web', 'software engineer']
+  }
+  if (norm.includes('cloud') || norm.includes('devops')) {
+    return ['cloud', 'devops', 'kubernetes', 'k8s', 'docker', 'aws', 'azure', 'gcp', 'terraform', 'sre', 'ci/cd', 'infrastructure']
+  }
+  if (norm.includes('data') || norm.includes('python') || norm.includes('machine learning')) {
+    return ['data', 'python', 'machine learning', 'analytics', 'bi', 'sql', 'spark', 'ai', 'intelligence artificielle', 'mlops']
+  }
+  if (norm.includes('reseau') || norm.includes('network')) {
+    return ['reseau', 'network', 'cisco', 'ccna', 'systeme', 'linux', 'telecom', 'infrastructure']
+  }
+  const stopWords = new Set(['eleve', 'etudiant', 'senior', 'junior', 'ingenieur', 'en', 'de', 'du', 'la', 'le', 'et', 'pour', 'avec'])
+  return norm
+    .split(/[\s,/\-|]+/)
+    .filter((w) => w.length >= 3 && !stopWords.has(w))
+    .slice(0, 6)
+}
+
+export function matchesSpecialtyStrict(text: string, rawQuery: string): boolean {
+  const terms = getSpecialtyTerms(rawQuery)
+  if (terms.length === 0) return true
+  const norm = stripAccents(text).toLowerCase()
+  return terms.some((t) => norm.includes(t))
 }
 
 function expandSearchQuery(raw: string): string {
@@ -73,8 +106,7 @@ async function fetchFreshGoogleRss(
   try {
     const hl = geo === 'US' ? 'en' : 'fr'
     const ceid = `${geo}:${hl}`
-    // Enforce recent results with Google News `when:30d`
-    const datedQuery = `${query} when:30d`
+    const datedQuery = `${query} when:45d`
     const url = `https://news.google.com/rss/search?q=${encodeURIComponent(datedQuery)}&hl=${hl}&gl=${geo}&ceid=${ceid}`
     const res = await fetch(url, {
       headers: {
@@ -146,25 +178,22 @@ export class DuckDuckGoJobsProvider implements JobSearchProvider {
     const isFranceTarget = /france|paris|lyon|marseille|toulouse|nantes|lille|bordeaux/.test(locNorm)
     const geo: 'MA' | 'FR' | 'US' = isMoroccoTarget ? 'MA' : isFranceTarget ? 'FR' : 'MA'
 
+    // Expanding Geographic Rings — ALL queries enforce the exact specialty `mainTerm`
     const queries: Array<{ q: string; geo: 'MA' | 'FR' | 'US' }> = []
-    if (explicitLocation) {
-      // Strictly respect user's explicitly requested city/country first
-      queries.push({ q: `recrutement emploi ${stripAccents(explicitLocation)} ${mainTerm}`, geo })
-      if (isMoroccoTarget) {
-        queries.push({ q: `offre emploi ${stripAccents(explicitLocation)} maroc ${mainTerm}`, geo: 'MA' })
-      } else {
-        queries.push({ q: `hiring job ${stripAccents(explicitLocation)} ${mainTerm}`, geo: isFranceTarget ? 'FR' : 'US' })
-      }
+    if (explicitLocation && !locNorm.includes('maroc') && !locNorm.includes('morocco')) {
+      // Ring 1: exact requested city + specialty
+      queries.push({ q: `recrutement "${mainTerm}" ${stripAccents(explicitLocation)}`, geo })
+      // Ring 2 & 3: country/Morocco + specialty (expanding ring when exact city has few specialty hits)
+      queries.push({ q: `recrutement "${mainTerm}" ${isMoroccoTarget ? 'maroc' : isFranceTarget ? 'france' : ''}`.trim(), geo })
+      // Ring 4: broader specialty in Morocco/Remote
+      queries.push({ q: `offre emploi ${mainTerm} maroc`, geo: 'MA' })
     } else if (isMoroccoTarget) {
-      const specificCity = locNorm.includes('maroc') || locNorm.includes('morocco') ? '' : stripAccents(rawLoc)
-      if (specificCity) {
-        queries.push({ q: `recrutement ${specificCity} maroc ${mainTerm}`, geo: 'MA' })
-      }
-      queries.push({ q: `recrutement maroc ${mainTerm}`, geo: 'MA' })
-      queries.push({ q: `offre emploi maroc ${mainTerm}`, geo: 'MA' })
+      queries.push({ q: `recrutement "${mainTerm}" maroc`, geo: 'MA' })
+      queries.push({ q: `offre emploi ${mainTerm} maroc`, geo: 'MA' })
+      queries.push({ q: `stage OR cdi ${mainTerm} maroc`, geo: 'MA' })
     } else {
-      queries.push({ q: `recrutement ${stripAccents(rawLoc)} ${mainTerm}`, geo })
-      queries.push({ q: `recrutement maroc ${mainTerm}`, geo: 'MA' })
+      queries.push({ q: `recrutement "${mainTerm}" ${stripAccents(rawLoc)}`, geo })
+      queries.push({ q: `offre emploi ${mainTerm} remote OR maroc`, geo: 'MA' })
     }
 
     const batches = await Promise.all(queries.slice(0, 3).map((item) => fetchFreshGoogleRss(item.q, item.geo, 10)))
@@ -173,6 +202,11 @@ export class DuckDuckGoJobsProvider implements JobSearchProvider {
 
     for (const batch of batches) {
       for (const item of batch) {
+        // Imperatively enforce specialty relevance when a specialty was requested
+        if (rawKeyword && !matchesSpecialtyStrict(`${item.title} ${item.company}`, rawKeyword)) {
+          continue
+        }
+
         const key = stripAccents(item.title).toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 60)
         if (seen.has(key)) continue
         seen.add(key)
@@ -191,7 +225,7 @@ export class DuckDuckGoJobsProvider implements JobSearchProvider {
           workMode = 'hybrid'
         }
 
-        let detectedCity = explicitLocation || 'Maroc'
+        let detectedCity = 'Maroc'
         let isMoc = isMoroccoTarget || /maroc|dreamjob|rekrute|alwadifa|emploi\.ma/.test(lower)
         for (const [needle, label] of MOROCCO_CITIES) {
           if (lower.includes(needle)) {
@@ -223,7 +257,6 @@ export class DuckDuckGoJobsProvider implements JobSearchProvider {
       }
     }
 
-    // Sort strictly newest first
     offers.sort((a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime())
 
     return {
