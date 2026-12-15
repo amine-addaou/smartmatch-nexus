@@ -150,10 +150,11 @@ export const jobRoutes: FastifyPluginAsync = async (app) => {
         profileContext,
       })
 
-      // 1. Imperatively enforce requested specialty across ALL providers (Remotive, Arbeitnow, Web, DB)
+      // 1. Imperatively enforce requested specialty on TITLE + SKILLS across ALL providers
+      // (avoids off-topic Marketing/Account Manager jobs that merely mention "cloud" in company boilerplate)
       const specialtyPool = effectiveSearch
         ? result.jobs.filter((j) =>
-            matchesSpecialtyStrict(`${j.title} ${j.description} ${(j.skills || []).join(' ')}`, effectiveSearch)
+            matchesSpecialtyStrict(`${j.title} ${(j.skills || []).join(' ')}`, effectiveSearch)
           )
         : result.jobs
       const activePool = specialtyPool.length > 0 ? specialtyPool : result.jobs

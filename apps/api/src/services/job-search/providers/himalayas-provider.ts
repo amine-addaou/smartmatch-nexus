@@ -105,7 +105,7 @@ export class HimalayasJobProvider implements JobSearchProvider {
         const terms = getSpecialtyTerms(params.search)
         if (terms.length > 0) {
           filtered = filtered.filter((j) => {
-            const hay = stripAccents(`${j.title} ${j.company} ${j.description} ${j.skills.join(' ')}`).toLowerCase()
+            const hay = stripAccents(`${j.title} ${j.skills.join(' ')}`).toLowerCase()
             return terms.some((t) => hay.includes(t))
           })
         }

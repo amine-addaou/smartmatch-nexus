@@ -30,7 +30,10 @@ const MOROCCO_CITIES: Array<[string, string]> = [
 ]
 
 const RECRUITMENT_SIGNAL =
-  /recrut|offre|emploi|poste|cdi|cdd|stage|pfe|alternance|candidat|concours|dreamjob|rekrute|alwadifa|emploi\.ma|carriere|embauche|profils?|hiring|engineer|developer|developpeur/i
+  /recrut|offre[s]?\s+d['’]?emploi|poste[s]?\s+[àa]\s+pourvoir|cdi|cdd|stage|pfe|alternance|concours|dreamjob|rekrute|alwadifa|emploi\.ma|carri[eè]re|embauche|hiring|job\s+opening|we['’]?re\s+hiring/i
+
+const NON_JOB_NOISE_REGEX =
+  /cyberattaque|victime d|vol de donn[eé]es|piratage|ran[cç]ongiciel|ransomware|guide\s+20\d\d|salaire\s*:|radio\s+france|franceinfo|bfmtv|le\s+monde|le\s+figaro|coursera|wikip[eé]dia|formation\s+en\s+ligne|podcast/i
 
 const OUTDATED_YEAR_REGEX = /\b(2019|2020|2021|2022|2023|2024)\b/
 const MAX_AGE_MS = 120 * 24 * 60 * 60 * 1000 // 120 days max
@@ -131,6 +134,7 @@ async function fetchFreshGoogleRss(
 
       if (!title || !link) continue
       if (OUTDATED_YEAR_REGEX.test(title)) continue
+      if (NON_JOB_NOISE_REGEX.test(`${title} ${source}`)) continue
       if (!RECRUITMENT_SIGNAL.test(`${title} ${source}`)) continue
 
       const pubMs = pubDate ? new Date(pubDate).getTime() : now
